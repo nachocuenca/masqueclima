@@ -182,6 +182,7 @@ function patch_snapshot_html(string $html, string $path, string $lang): string {
   $html = patch_snapshot_og_image($html, $path, $lang);
 
   $html = patch_snapshot_home_hero($html, $path, $lang);
+  $html = patch_snapshot_winter_home($html, $path, $lang);
   if (!accepting_new_work()) {
     $html = patch_snapshot_closed_agenda($html, $lang);
   }
@@ -246,6 +247,49 @@ function patch_snapshot_home_hero(string $html, string $path, string $lang): str
     '/(<section class="hero" id="inicio"[\s\S]*?<div class="cta-group">[\s\S]*?<a class="cta-button js-track"[\s\S]*?<\/a>)(\s*<\/div>)/',
     static function (array $matches) use ($button): string {
       return $matches[1] . $button . $matches[2];
+    },
+    $html,
+    1
+  ) ?? $html;
+}
+
+function patch_snapshot_winter_home(string $html, string $path, string $lang): string {
+  if (!snapshot_is_home_path($path, $lang) || config('app.site_season', 'standard') !== 'winter') {
+    return $html;
+  }
+
+  $copy = [
+    'es' => [
+      'title' => 'Este invierno, confort en casa con calefacción eficiente',
+      'text' => 'Instalación, mantenimiento y reparación de calefacción, bomba de calor y aire acondicionado en Benidorm y la Marina Baixa. Cuéntanos qué necesitas y pide tu presupuesto sin compromiso.',
+    ],
+    'en' => [
+      'title' => 'Keep your home warm this winter with efficient heating',
+      'text' => 'Heating, heat pump and air conditioning installation, maintenance and repairs in Benidorm and Marina Baixa. Tell us what you need and request a no-obligation quote.',
+    ],
+    'de' => [
+      'title' => 'Diesen Winter behaglich wohnen mit effizienter Heizung',
+      'text' => 'Installation, Wartung und Reparatur von Heizungen, Wärmepumpen und Klimaanlagen in Benidorm und der Marina Baixa. Erzählen Sie uns von Ihrem Vorhaben und fordern Sie ein unverbindliches Angebot an.',
+    ],
+    'nl' => [
+      'title' => 'Deze winter comfortabel thuis met efficiënte verwarming',
+      'text' => 'Installatie, onderhoud en reparatie van verwarming, warmtepompen en airconditioning in Benidorm en de Marina Baixa. Vertel ons wat u nodig heeft en vraag vrijblijvend een offerte aan.',
+    ],
+    'ru' => [
+      'title' => 'Тепло и уют дома этой зимой с эффективным отоплением',
+      'text' => 'Установка, обслуживание и ремонт отопления, тепловых насосов и кондиционеров в Бенидорме и Марина-Баха. Расскажите, что вам нужно, и запросите смету без обязательств.',
+    ],
+    'no' => [
+      'title' => 'Et varmt og behagelig hjem i vinter med effektiv oppvarming',
+      'text' => 'Montering, vedlikehold og reparasjon av varmeanlegg, varmepumper og klimaanlegg i Benidorm og Marina Baixa. Fortell oss hva du trenger, og be om et uforpliktende tilbud.',
+    ],
+  ];
+  $content = $copy[$lang] ?? $copy['es'];
+
+  return preg_replace_callback(
+    '/(<section class="hero" id="inicio"[\s\S]*?<h1>)[\s\S]*?(<\/h1>\s*<p>)[\s\S]*?(<\/p>)/',
+    static function (array $matches) use ($content): string {
+      return $matches[1] . e($content['title']) . $matches[2] . e($content['text']) . $matches[3];
     },
     $html,
     1

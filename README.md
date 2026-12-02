@@ -31,4 +31,6 @@ La aplicación dispone del flag `ACCEPTING_NEW_WORK`:
 - `false`: agenda cerrada; no se aceptan nuevos trabajos/presupuestos.
 - `true`: captación abierta.
 
-El valor de producción debe vivir en `/srv/apps/masqueclima/shared/.env`. Tras modificarlo, recargar PHP-FPM y ejecutar QA. Ver `docs/RUNBOOK.md`.
+El valor de producción debe vivir en `/srv/apps/masqueclima/shared/.env`. Si falta, la agenda queda abierta. Tras modificarlo, recargar PHP-FPM y ejecutar QA. Ver `docs/RUNBOOK.md`.
+
+`SITE_SEASON=winter` adapta la portada de los seis idiomas a calefacción y bomba de calor. `SITE_SEASON=standard` recupera la portada habitual. Es independiente del estado de la agenda.

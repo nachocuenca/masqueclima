@@ -71,7 +71,16 @@ ACCEPTING_NEW_WORK=false   # agenda cerrada
 ACCEPTING_NEW_WORK=true    # agenda abierta
 ```
 
-Si la variable falta, el código actual toma `false` como valor por defecto.
+Si la variable falta, el código toma `true` como valor por defecto (funcionamiento normal).
+
+Modo de temporada en el mismo `.env`:
+
+```text
+SITE_SEASON=winter        # portada de invierno en los seis idiomas
+SITE_SEASON=standard      # portada habitual (valor por defecto)
+```
+
+La temporada no cambia el estado de la agenda. Para invierno con captación abierta, usar `SITE_SEASON=winter` y `ACCEPTING_NEW_WORK=true`.
 
 Después de cambiar el valor:
 

@@ -120,7 +120,7 @@ if (!function_exists('render_partial')) {
 
 if (!function_exists('accepting_new_work')) {
     function accepting_new_work(): bool {
-        return (bool) config('app.accepting_new_work', false);
+        return (bool) config('app.accepting_new_work', true);
     }
 }
 
