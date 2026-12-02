@@ -94,6 +94,14 @@ find app views public public_html -type f -name '*.php' -print0 2>/dev/null \
 
 Comprobar archivos y permisos críticos. Si el cambio afecta configuración comercial, validar ambos estados cuando sea aplicable.
 
+Verificar también que la dependencia de correo está completa (un `vendor/` parcial puede forzar el fallback a `mail()` aunque SMTP esté configurado):
+
+```bash
+php -r 'require "vendor/autoload.php"; foreach (["PHPMailer\\PHPMailer\\PHPMailer", "PHPMailer\\PHPMailer\\SMTP", "PHPMailer\\PHPMailer\\Exception"] as $class) { if (!class_exists($class)) { fwrite(STDERR, "Missing mail dependency\n"); exit(1); } } echo "Mailer OK\n";'
+```
+
+La versión debe corresponder a `composer.lock`. No abrir la captación con dependencias de envío incompletas.
+
 Para agenda cerrada:
 
 - CLOSED: banner visible, sin CTA/formularios de nueva captación, POST bloqueado.
