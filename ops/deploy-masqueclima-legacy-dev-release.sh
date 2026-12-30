@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
+OPS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+# Conservar el verificador de esta revisión aunque el despliegue cambie de rama.
+exec 5<"${OPS_DIR}/verify-dev-boundary.sh"
 
 APP_NAME="masqueclima-legacy-dev"
-REPO_DIR="${REPO_DIR:-/home/debian/repos/masqueclima}"
+REPO_DIR="${REPO_DIR:-$HOME/repos/masqueclima-legacy-dev}"
 APP_DIR="${APP_DIR:-/srv/apps/${APP_NAME}}"
-BRANCH="${BRANCH:-fix/legacy-php-dev-stabilization}"
+BRANCH="${BRANCH:-production}"
 PHP_BIN="${PHP_BIN:-php}"
 SKIP_GIT="${SKIP_GIT:-0}"
+
+if [[ "$(realpath -m -- "${APP_DIR}")" != "/srv/apps/masqueclima-legacy-dev" ]]; then
+  echo "El destino debe ser el entorno de pruebas." >&2
+  exit 1
+fi
+test -d "${REPO_DIR}"
+if [[ "$(realpath -e -- "${REPO_DIR}")" == "$(realpath -m -- "$HOME/repos/masqueclima")" ]]; then
+  echo "Se necesita una copia independiente para pruebas." >&2
+  exit 1
+fi
+bash "${OPS_DIR}/verify-dev-boundary.sh"
 
 timestamp="$(date -u +%Y%m%d%H%M%S)"
 release_dir="${APP_DIR}/releases/${timestamp}"
@@ -67,27 +81,15 @@ sudo nginx -t
 php_fpm_units="$(systemctl list-units --type=service --all 'php*-fpm.service' --no-legend --no-pager 2>/dev/null | awk '{print $1}')"
 if [ -n "${php_fpm_units}" ]; then
   for unit in ${php_fpm_units}; do
-    sudo systemctl reload "${unit}" || sudo systemctl restart "${unit}"
+    sudo systemctl reload "${unit}"
   done
 fi
 sudo systemctl reload nginx
 
-echo "==> HTTP validation"
-base="https://dev.masqueclima.es"
-root_code="$(curl -ksS -o /dev/null -w "%{http_code}" --max-redirs 0 "${base}/")"
-root_location="$(curl -ksSI --max-redirs 0 "${base}/" | awk -F': ' 'tolower($1)=="location"{print $2}' | tr -d '\r')"
-[ "${root_code}" = "301" ]
-case "${root_location}" in
-  /es/|"${base}/es/") ;;
-  *) echo "Validation failed: / location was ${root_location}" >&2; exit 1 ;;
-esac
-
-for path in /es/ /en/ /de/ /nl/ /ru/ /no/ /robots.txt /sitemap.xml /assets/css/styles.css /assets/js/main.js /assets/img/hero.mp4; do
-  code="$(curl -ksS -o /dev/null -w "%{http_code}" "${base}${path}")"
-  [ "${code}" = "200" ] || { echo "Validation failed: ${path} returned ${code}" >&2; exit 1; }
-done
-
-curl -ksSI "${base}/es/" | grep -qi "X-Robots-Tag: noindex, nofollow, noarchive"
-curl -ksS "${base}/robots.txt" | grep -q "Disallow: /"
+# La validación funcional se completa desde el PC privado. Esta prueba solo
+# verifica el perímetro y el contrato de reenvío del servidor.
+bash -s <&5
+exec 5<&-
+echo "Pendiente de validación desde el equipo autorizado: ops/verify-dev-private.ps1"
 
 echo "==> Active release: ${release_dir}"

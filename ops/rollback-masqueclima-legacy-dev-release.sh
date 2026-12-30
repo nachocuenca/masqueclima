@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+OPS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+test -r "${OPS_DIR}/verify-dev-boundary.sh"
 
 APP_NAME="masqueclima-legacy-dev"
 APP_DIR="${APP_DIR:-/srv/apps/${APP_NAME}}"
@@ -23,13 +25,22 @@ if [ ! -d "${release_dir}/public" ]; then
   exit 1
 fi
 
+if [[ "$(realpath -m -- "${APP_DIR}")" != "/srv/apps/masqueclima-legacy-dev" ]]; then
+  echo "El destino debe ser el entorno de pruebas." >&2
+  exit 1
+fi
+release_dir="$(realpath -e -- "${release_dir}")"
+[[ "$release_dir" == "${APP_DIR%/}/releases/"* ]] || exit 1
+bash "${OPS_DIR}/verify-dev-boundary.sh"
+
 ln -sfn "${release_dir}" "${APP_DIR}/current"
 
 sudo nginx -t
 sudo systemctl reload nginx
 
-base="https://dev.masqueclima.es"
-code="$(curl -ksS -o /dev/null -w "%{http_code}" "${base}/es/")"
-[ "${code}" = "200" ] || { echo "Rollback health failed: /es/ returned ${code}" >&2; exit 1; }
+# La validación funcional se completa desde el PC privado. Esta prueba solo
+# verifica el perímetro y el contrato de reenvío del servidor.
+bash "${OPS_DIR}/verify-dev-boundary.sh"
+echo "Pendiente de validación desde el equipo autorizado: ops/verify-dev-private.ps1"
 
 echo "Rolled back ${APP_NAME} to ${release_dir}"
