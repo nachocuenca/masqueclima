@@ -5,7 +5,7 @@ Objetivo: servir la web PHP legacy en `https://dev.masqueclima.es` sin tocar Nic
 ## Estructura
 
 ```text
-/home/debian/repos/masqueclima
+$HOME/repos/masqueclima-legacy-dev
 /srv/apps/masqueclima-legacy-dev
   current -> releases/<timestamp>
   releases/
@@ -19,9 +19,9 @@ Objetivo: servir la web PHP legacy en `https://dev.masqueclima.es` sin tocar Nic
 ```bash
 sudo mkdir -p /srv/apps/masqueclima-legacy-dev/{releases,shared/logs}
 sudo chown -R debian:www-data /srv/apps/masqueclima-legacy-dev
-cd /home/debian/repos/masqueclima
+cd $HOME/repos/masqueclima-legacy-dev
 git fetch origin
-git checkout fix/legacy-php-dev-stabilization
+git checkout production
 ```
 
 Crear o revisar `/srv/apps/masqueclima-legacy-dev/shared/.env`:
@@ -48,23 +48,24 @@ Si el socket PHP-FPM no es `/run/php/php8.4-fpm.sock`, ajustar `fastcgi_pass` an
 ## Deploy
 
 ```bash
-chmod +x ops/deploy-masqueclima-legacy-dev-release.sh
-BRANCH=fix/legacy-php-dev-stabilization ops/deploy-masqueclima-legacy-dev-release.sh
+BRANCH=production bash ops/deploy-masqueclima-legacy-dev-release.sh
 ```
 
 Si la rama aun no esta publicada y el repo del VPS ya contiene el working tree copiado manualmente:
 
 ```bash
-REPO_DIR=/home/debian/repos/masqueclima-legacy-dev SKIP_GIT=1 ops/deploy-masqueclima-legacy-dev-release.sh
+REPO_DIR=$HOME/repos/masqueclima-legacy-dev SKIP_GIT=1 bash ops/deploy-masqueclima-legacy-dev-release.sh
 ```
 
-Nota del primer despliegue: como `/home/debian/repos/masqueclima` tenia WIP Next remoto, se uso una copia limpia legacy en `/home/debian/repos/masqueclima-legacy-dev` para no mezclar ramas.
+Nota del primer despliegue: como `$HOME/repos/masqueclima` tenia WIP Next remoto, se uso una copia limpia legacy en `$HOME/repos/masqueclima-legacy-dev` para no mezclar ramas.
 
-## Validacion rapida
+## Validación de la web privada
 
-```bash
-curl -ksSI --max-redirs 0 https://dev.masqueclima.es/
-curl -ksSI https://dev.masqueclima.es/es/ | grep -i X-Robots-Tag
-curl -ksS https://dev.masqueclima.es/robots.txt
-curl -ksS https://dev.masqueclima.es/sitemap.xml | grep -c '<loc>'
-```
+La web de pruebas se mantiene restringida al PC autorizado por Tailscale. El acceso directo de Internet debe rechazar las páginas y los recursos. Se conservan la redirección de la raíz, el fichero de exclusión de buscadores y la validación del certificado. No hay contraseña pública del entorno.
+
+1. Antes de cambiar la versión, comprobar que el PC tiene acceso privado y que la configuración HTTP de protección del VPS está instalada, también al recuperar una máquina nueva. El archivo del dominio por sí solo no contiene la regla. No continuar si la página de pruebas responde públicamente.
+2. En el VPS, ejecutar `bash ops/verify-dev-boundary.sh`. El origen debe obtener 301 en la raíz y 401 en las páginas y recursos. Las operaciones de despliegue y retorno de esta revisión comprueban ese límite.
+3. En el PC autorizado con Tailscale, indicar la IPv4 privada del servidor con el parámetro `-PrivateIp` de `./ops/verify-dev-private.ps1` o la variable local `MASQUECLIMA_DEV_IP`. Mantener esa información fuera del repositorio. Comprueba en HTTPS los seis idiomas, la presencia de los formularios, la exclusión de buscadores y los recursos. No guarda datos ni envía formularios.
+4. Si falla el control privado, mantener cerrado el acceso externo. Revisar la dirección del equipo autorizado, la del servidor y el despliegue. Si procede volver a la versión anterior y repetir ambas comprobaciones.
+
+Solo dar el cambio por completo después de las dos pruebas. No modificar el DNS público ni el archivo hosts. La web que atiende a los clientes y el acuse de correo se gestionan por separado.
